@@ -9,7 +9,7 @@ A whole job is a reusable workflow here. Steps inside the caller's own jobs are 
 |---|---|---|
 | `.github/workflows/pick.yml` | workflow | Chooses where each platform's jobs run |
 | `setup-rust` | action | Rust on GitHub, self-hosted Linux and the self-hosted Mac |
-| `lint-tools` | action | taplo, hadolint, shellcheck, actionlint, yamllint, jq |
+| `lint-tools` | action | taplo, hadolint, shellcheck, actionlint, gh, yamllint, jq |
 | `runner-info` | action | Says which machine the job landed on |
 | `.github/workflows/tag.yml` | workflow | Next `vX.Y.Z`, optionally tagged |
 | `.github/workflows/publish.yml` | workflow | Checksums and a GitHub release |

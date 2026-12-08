@@ -1,5 +1,5 @@
 name: Lint tools
-description: taplo, hadolint, shellcheck, actionlint, yamllint and jq on Linux and macOS runners.
+description: taplo, hadolint, shellcheck, actionlint, gh, yamllint and jq on Linux and macOS runners.
 
 inputs:
   tools:
@@ -13,6 +13,8 @@ inputs:
     default: 0.11.0
   actionlint-version:
     default: 1.7.12
+  gh-version:
+    default: 2.106.1
 
 runs:
   using: composite
@@ -25,4 +27,5 @@ runs:
         HADOLINT_VERSION: ${{ inputs.hadolint-version }}
         SHELLCHECK_VERSION: ${{ inputs.shellcheck-version }}
         ACTIONLINT_VERSION: ${{ inputs.actionlint-version }}
+        GH_VERSION: ${{ inputs.gh-version }}
       run: sh "$GITHUB_ACTION_PATH/install.sh"

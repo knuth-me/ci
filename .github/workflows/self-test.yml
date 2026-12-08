@@ -80,10 +80,10 @@ jobs:
       - uses: ./lint-tools
         if: runner.os != 'Windows'
         with:
-          tools: taplo hadolint shellcheck yamllint jq
+          tools: taplo hadolint shellcheck gh yamllint jq
       - if: runner.os != 'Windows'
         run: |
-          command -v taplo hadolint shellcheck yamllint
+          command -v taplo hadolint shellcheck gh yamllint
           shellcheck --version
           yamllint --version
 

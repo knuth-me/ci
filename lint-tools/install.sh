@@ -3,8 +3,8 @@
 # come first on PATH, so a runner's older copy is not used. yamllint and jq are used where present
 # and installed with apt where not; without apt, yamllint comes from pip.
 #
-# In: TOOLS, TAPLO_VERSION, HADOLINT_VERSION, SHELLCHECK_VERSION, ACTIONLINT_VERSION, RUNNER_OS,
-#     RUNNER_ARCH, RUNNER_TEMP, GITHUB_PATH.
+# In: TOOLS, TAPLO_VERSION, HADOLINT_VERSION, SHELLCHECK_VERSION, ACTIONLINT_VERSION, GH_VERSION,
+#     RUNNER_OS, RUNNER_ARCH, RUNNER_TEMP, GITHUB_PATH.
 set -euf
 
 fail() {
@@ -17,12 +17,13 @@ as_root() {
 
 : "${RUNNER_TEMP:?not set}" "${GITHUB_PATH:?not set}"
 
-# Each project names its OS and processor its own way.
-case "$RUNNER_OS/$RUNNER_ARCH" in
-  Linux/X64) taplo=linux-x86_64 hadolint=linux-x86_64 shellcheck=linux.x86_64 actionlint=linux_amd64 ;;
-  Linux/ARM64) taplo=linux-aarch64 hadolint=linux-arm64 shellcheck=linux.aarch64 actionlint=linux_arm64 ;;
-  macOS/ARM64) taplo=darwin-aarch64 hadolint=macos-arm64 shellcheck=darwin.aarch64 actionlint=darwin_arm64 ;;
-  macOS/X64) taplo=darwin-x86_64 hadolint=macos-x86_64 shellcheck=darwin.x86_64 actionlint=darwin_amd64 ;;
+# Each project names its OS and processor its own way. github-act-runner (the self-hosted Mac) gives
+# RUNNER_ARCH in lower case, GitHub's runner in upper case.
+case "$RUNNER_OS/$(printf '%s' "$RUNNER_ARCH" | tr '[:lower:]' '[:upper:]')" in
+  Linux/X64) taplo=linux-x86_64 hadolint=linux-x86_64 shellcheck=linux.x86_64 actionlint=linux_amd64 gh=linux_amd64.tar.gz ;;
+  Linux/ARM64) taplo=linux-aarch64 hadolint=linux-arm64 shellcheck=linux.aarch64 actionlint=linux_arm64 gh=linux_arm64.tar.gz ;;
+  macOS/ARM64) taplo=darwin-aarch64 hadolint=macos-arm64 shellcheck=darwin.aarch64 actionlint=darwin_arm64 gh=macOS_arm64.zip ;;
+  macOS/X64) taplo=darwin-x86_64 hadolint=macos-x86_64 shellcheck=darwin.x86_64 actionlint=darwin_amd64 gh=macOS_amd64.zip ;;
   *) fail "lint-tools runs on Linux and macOS, not $RUNNER_OS/$RUNNER_ARCH" ;;
 esac
 
@@ -60,6 +61,17 @@ for tool in $(printf '%s' "$TOOLS" | tr ',\n' '  '); do
       install -m 0755 "$work/actionlint" "$bin/actionlint"
       "$bin/actionlint" -version
       ;;
+    gh)
+      archive="gh_${GH_VERSION}_$gh"
+      fetch "https://github.com/cli/cli/releases/download/v$GH_VERSION/$archive" "$work/$archive"
+      case "$archive" in
+        *.zip) unzip -q -o "$work/$archive" -d "$work" ;;
+        *) tar -xzf "$work/$archive" -C "$work" ;;
+      esac
+      archive=${archive%.zip}
+      install -m 0755 "$work/${archive%.tar.gz}/bin/gh" "$bin/gh"
+      "$bin/gh" --version
+      ;;
     yamllint | jq)
       # A Mac has no apt, so there yamllint comes from pip, in a venv that leaves with the job.
       if [ "$tool" = yamllint ] && ! command -v yamllint > /dev/null 2>&1 && ! command -v apt-get > /dev/null 2>&1; then
@@ -78,6 +90,6 @@ for tool in $(printf '%s' "$TOOLS" | tr ',\n' '  '); do
       fi
       "$tool" --version
       ;;
-    *) fail "unknown tool '$tool' (taplo, hadolint, shellcheck, actionlint, yamllint, jq)" ;;
+    *) fail "unknown tool '$tool' (taplo, hadolint, shellcheck, actionlint, gh, yamllint, jq)" ;;
   esac
 done
