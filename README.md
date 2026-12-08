@@ -41,7 +41,7 @@ Several platforms in one call, read from the `runners` map:
 ```yaml
     with:
       platforms: linux-x64 macos-arm64 windows-x64
-      fallbacks: '{"macos-arm64":"macos-26"}'
+      fallbacks: '{"macos-arm64":"macos-26"}'   # used only when GitHub's runners may be
 # in a job:
     name: test (${{ fromJSON(needs.pick.outputs.runners)['macos-arm64'].tag }})   # test (arm64, arc-k3sm)
     runs-on: ${{ fromJSON(needs.pick.outputs.runners)['macos-arm64'].runs_on }}
@@ -50,14 +50,35 @@ Several platforms in one call, read from the `runners` map:
 Platforms: `linux-x64`, `linux-arm64`, `macos-arm64`, `macos-x64`, `windows-x64`, `windows-arm64`.
 For each, in order:
 
-1. `self-hosted`: an online runner labelled `self-hosted`, `homelab`, the OS and the architecture.
-2. `arc`: for `linux-x64`, an online ARC runner (`runs-on: arc-k3s`).
-3. `arc-k3sm`: for `macos-arm64`, an online ARC runner on k3sm (`runs-on: arc-k3sm-macos`).
-4. `github-runner`: GitHub's runner, with a warning.
+1. `self-hosted`: a runner labelled `self-hosted`, `homelab`, the OS and the architecture.
+2. `arc`: for `linux-x64`, an ARC runner (`runs-on: arc-k3s`).
+3. `arc-k3sm`: for `macos-arm64`, an ARC runner on k3sm (`runs-on: arc-k3sm-macos`).
 
-A busy self-hosted runner is waited for. An unknown platform or fallback key fails. No token warns
-and uses GitHub's runners; a token that cannot list the runners fails. `pool-label`, `arc-label` and
-`k3sm-label` replace the labels. `runner`, `where` and `available` describe the first platform.
+An online runner wins, in that order. A busy one is waited for, and so is one that is registered but
+offline (with a warning; GitHub cancels a job queued for 24 hours). With none registered,
+`linux-x64` and `macos-arm64` **fail**; the other platforms, which the homelab has no pool for, go
+to GitHub's runner (`github-runner`) with a warning.
+
+An unknown platform or fallback key fails, and so does a token that cannot list the runners. With no
+token no runner can be seen, so the same rule applies as with none registered. `pool-label`,
+`arc-label` and `k3sm-label` replace the labels. `runner`, `where` and `available` describe the first
+platform; `available` is true only when a runner is online.
+
+### Where the check runs, and using GitHub's runners
+
+The check runs on the caller's own Linux runner (`arc-k3s`), so a run needs no GitHub-hosted runner.
+Two settings change that, as variables of the calling repository (or its organisation, where the
+plan shares them with that repository) or as inputs:
+
+| Situation | Variable | Input | Effect |
+|---|---|---|---|
+| Homelab down | `CI_GITHUB_RUNNERS` = `true` | `github-runners: true` | The check runs on `ubuntu-latest`; a platform with no online runner goes to GitHub's |
+| Only the Linux pool down | `CI_PICK_RUNS_ON` = `arc-k3sm-macos` | `check-runs-on` | The check runs on the Mac; Linux jobs still queue |
+
+Change the variable, then **re-run all jobs** (or push again); a queued run keeps the old value, so
+cancel it first. There is no automatic fallback: `runs-on` cannot say "this runner or else that one".
+A repository with no Linux scale set must set one of the two, or its check queues until GitHub
+cancels it. A pull request from a fork is always treated as `github-runners: true`.
 
 ## Setup actions
 
@@ -111,12 +132,14 @@ labelled `release:minor` or `release:major`.
 
 - The secret `SELF_HOSTED_GH_ACTIONS_RUNNER_POOL`: a token that may list its self-hosted runners.
   The job's built-in token cannot. Pass it by name; `secrets: inherit` does not cross owners.
-- Self-hosted runners registered to it.
+- Self-hosted runners registered to it: a Linux ARC scale set labelled `arc-k3s` for the check, and
+  one for every `linux-x64` or `macos-arm64` it asks for.
 - An Actions policy that allows `knuth-me/ci`, where the owner restricts actions.
 
 ## Releasing this repository
 
-Callers use `@v1`, so moving `v1` reaches all of them on their next run.
+Callers use `@v1`, so moving `v1` reaches all of them on their next run. Merging alone reaches
+nobody: nothing moves `v1` but `make release` (`tag.yml` is what callers use for their own versions).
 
 1. Merge the change; `self-test` passes on `main`.
 2. Try the merge commit's SHA from a calling repository on the platforms the change touches

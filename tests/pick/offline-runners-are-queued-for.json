@@ -1,0 +1,15 @@
+{
+  "env": {"PLATFORMS": "macos-arm64 linux-x64 windows-x64"},
+  "pages": [{"runners": [
+    {"name": "arc-k3sm-repo-runner-cd34e", "status": "offline", "busy": false, "labels": []},
+    {"name": "arc-repo-runner-ab12c", "status": "offline", "busy": false, "labels": []},
+    {"name": "win-1", "status": "offline", "busy": false, "labels": [{"name": "self-hosted"}, {"name": "homelab"}, {"name": "Windows"}, {"name": "X64"}]}
+  ]}],
+  "first": "macos-arm64",
+  "runners": {
+    "macos-arm64": {"runs_on": ["arc-k3sm-macos"], "where": "arc-k3sm", "tag": "arm64, arc-k3sm", "available": false},
+    "linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": false},
+    "windows-x64": {"runs_on": ["self-hosted", "homelab", "windows", "X64"], "where": "self-hosted", "tag": "x64, self-hosted", "available": false}
+  },
+  "log": ["::warning::macos-arm64: the matching self-hosted runner(s) are registered but offline. The job queues until one is back"]
+}

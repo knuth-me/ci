@@ -1,0 +1,6 @@
+{
+  "env": {"PLATFORMS": "linux-x64 macos-arm64"},
+  "pages": [{"runners": [{"name": "arc-repo-runner-ab12c", "status": "online", "busy": false, "labels": []}]}],
+  "fails": true,
+  "log": ["::error::macos-arm64: no matching self-hosted runner is registered to this repository. To use GitHub's runners instead, set the repository variable CI_GITHUB_RUNNERS to true"]
+}

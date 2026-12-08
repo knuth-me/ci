@@ -4,7 +4,8 @@
 # tags are fed on stdin and release states are arguments.
 #
 # One file per picker case, tests/pick/<case>.json:
-#   env      variables for the picker (PLATFORMS, FALLBACKS, GH_TOKEN, *_LABEL)
+#   env      variables for the picker (PLATFORMS, FALLBACKS, GH_TOKEN, *_LABEL, ALLOW_HOSTED,
+#            RUNNER_NAME)
 #   pages    the answer of GET /repos/{owner}/{repo}/actions/runners, one entry per page
 #   runners  the `runners` output expected; `first` names the platform the single outputs describe
 #   fails    true: the picker must exit 1 and write no output
@@ -38,10 +39,13 @@ for file in "$root"/tests/pick/*.json; do
     POOL_LABEL=homelab
     ARC_LABEL=arc-k3s
     K3SM_LABEL=arc-k3sm-macos
+    ALLOW_HOSTED=false
+    # Set on a real runner, where these tests also run.
+    RUNNER_NAME=
     # shellcheck source=/dev/null  # written above from the case file.
     . "$tmp/env"
     export GH_TOKEN RUNNERS_FILE GITHUB_REPOSITORY GITHUB_OUTPUT GITHUB_STEP_SUMMARY
-    export PLATFORMS FALLBACKS POOL_LABEL ARC_LABEL K3SM_LABEL
+    export PLATFORMS FALLBACKS POOL_LABEL ARC_LABEL K3SM_LABEL ALLOW_HOSTED RUNNER_NAME
     exec sh "$root/pick/pick.sh"
   ) > "$tmp/log" 2>&1
   status=$?

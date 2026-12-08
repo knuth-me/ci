@@ -1,5 +1,5 @@
 {
-  "env": {"PLATFORMS": "linux-x64 macos-arm64", "FALLBACKS": "{\"linux-x64\":\"ubuntu-24.04\",\"macos-arm64\":[\"macos-26\",\"big\"]}"},
+  "env": {"ALLOW_HOSTED": "true", "PLATFORMS": "linux-x64 macos-arm64","FALLBACKS": "{\"linux-x64\":\"ubuntu-24.04\",\"macos-arm64\":[\"macos-26\",\"big\"]}"},
   "pages": [{"runners": []}],
   "first": "linux-x64",
   "runners": {

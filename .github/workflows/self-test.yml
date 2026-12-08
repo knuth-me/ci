@@ -1,6 +1,6 @@
 # This repository checks itself, on the runners its own picker chooses: self-hosted Linux and Mac
-# when they are online, GitHub's otherwise (and for Windows, and for a pull request from a fork,
-# which gets no secret). The workflows and actions are called from this commit.
+# (GitHub's for a pull request from a fork, which gets no secret). Nothing runs on Windows. The
+# workflows and actions are called from this commit.
 # publish.yml is not run here, because running it makes a release.
 name: self-test
 
@@ -20,7 +20,16 @@ jobs:
   pick:
     uses: ./.github/workflows/pick.yml
     with:
-      platforms: linux-x64 macos-arm64 windows-x64
+      platforms: linux-x64 macos-arm64
+    secrets:
+      runner-list-token: ${{ secrets.SELF_HOSTED_GH_ACTIONS_RUNNER_POOL }}
+
+  # The check on the Mac pool, as a caller with CI_PICK_RUNS_ON gets it when its Linux pool is down.
+  pick-on-mac:
+    uses: ./.github/workflows/pick.yml
+    with:
+      platforms: macos-arm64
+      check-runs-on: arc-k3sm-macos
     secrets:
       runner-list-token: ${{ secrets.SELF_HOSTED_GH_ACTIONS_RUNNER_POOL }}
 
@@ -66,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [linux-x64, macos-arm64, windows-x64]
+        platform: [linux-x64, macos-arm64]
     steps:
       - uses: actions/checkout@v7
       - uses: ./runner-info
@@ -78,11 +87,9 @@ jobs:
       - run: cargo --version
       - run: cargo clippy --version
       - uses: ./lint-tools
-        if: runner.os != 'Windows'
         with:
           tools: taplo hadolint shellcheck gh yamllint jq
-      - if: runner.os != 'Windows'
-        run: |
+      - run: |
           command -v taplo hadolint shellcheck gh yamllint
           shellcheck --version
           yamllint --version

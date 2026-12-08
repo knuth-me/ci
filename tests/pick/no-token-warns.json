@@ -1,5 +1,5 @@
 {
-  "env": {"GH_TOKEN": "", "RUNNERS_FILE": ""},
+  "env": {"ALLOW_HOSTED": "true", "GH_TOKEN": "", "RUNNERS_FILE": ""},
   "first": "linux-x64",
   "runners": {"linux-x64": {"runs_on": "ubuntu-latest", "where": "github-runner", "tag": "x64, github-runner", "available": false}},
   "log": ["::warning::no runner-list token was given, so self-hosted runners cannot be listed"]

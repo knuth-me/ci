@@ -1,10 +1,12 @@
 #!/bin/sh
-# Chooses a runner for every platform asked for: a self-hosted one when one is online, else
-# GitHub's. The rules are pick.jq; this reads the settings and the runner list and writes outputs.
+# Chooses a runner for every platform asked for: a self-hosted one, and GitHub's only where
+# ALLOW_HOSTED=true or the homelab has no pool for the platform. The rules are pick.jq; this reads
+# the settings and the runner list and writes outputs.
 #
 # In:  PLATFORMS (<os>-<arch> separated by spaces, commas or newlines), FALLBACKS (JSON object,
-#      platform -> runs-on value), POOL_LABEL, ARC_LABEL, K3SM_LABEL, GH_TOKEN (may list the
-#      repository's runners), GITHUB_REPOSITORY, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY.
+#      platform -> runs-on value), POOL_LABEL, ARC_LABEL, K3SM_LABEL, ALLOW_HOSTED (true or
+#      anything else), RUNNER_NAME, GH_TOKEN (may list the repository's runners),
+#      GITHUB_REPOSITORY, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY.
 #      RUNNERS_FILE: a saved API answer, read instead of calling the API (tests).
 # Out: runners (JSON map), and runner, where and available for the first platform.
 set -euf
@@ -46,7 +48,11 @@ for platform in $platforms; do
 done
 [ -n "$first" ] || fail "no platform was asked for"
 
-# No token: GitHub's runners, with a warning. A token that cannot list the runners: fail.
+hosted=false
+[ "${ALLOW_HOSTED:-}" != true ] || hosted=true
+way_out="To use GitHub's runners instead, set the repository variable CI_GITHUB_RUNNERS to true (or the input github-runners) and run all jobs again."
+
+# No token: the list is read as empty. A token that cannot list the runners: fail.
 runners='[]'
 reason="no matching self-hosted runner is online"
 if [ -n "${GH_TOKEN:-}" ]; then
@@ -63,7 +69,7 @@ if [ -n "${GH_TOKEN:-}" ]; then
     fail "the runner list could not be read. Check that the runner-list token is valid and may list this repository's self-hosted runners."
 else
   reason="no runner-list token was given"
-  echo "::warning::no runner-list token was given, so self-hosted runners cannot be listed; every job goes to a GitHub-hosted runner."
+  echo "::warning::no runner-list token was given, so self-hosted runners cannot be listed."
 fi
 
 picks='{}'
@@ -72,17 +78,23 @@ for platform in $platforms; do
   fallback=$(jq -cn --argjson f "$fallbacks" --arg p "$platform" '$f[$p]')
   pick=$(printf '%s' "$runners" | jq -c --arg platform "$platform" --arg pool "${POOL_LABEL:-homelab}" \
     --arg arc "${ARC_LABEL:-arc-k3s}" --arg k3sm "${K3SM_LABEL:-arc-k3sm-macos}" \
-    --argjson fallback "$fallback" -f "$rules")
+    --argjson fallback "$fallback" --argjson hosted "$hosted" --arg self "${RUNNER_NAME:-}" \
+    -f "$rules")
   labels=$(printf '%s' "$pick" | jq -r '.runs_on | if type == "array" then join(",") else . end')
   where=$(printf '%s' "$pick" | jq -r .where)
   online=$(printf '%s' "$pick" | jq -r .online)
   idle=$(printf '%s' "$pick" | jq -r .idle)
 
-  if [ "$where" = github-runner ]; then
+  if [ "$where" = none ]; then
+    [ -z "${GH_TOKEN:-}" ] || reason="no matching self-hosted runner is registered to this repository"
+    fail "$platform: $reason. $way_out"
+  elif [ "$where" = github-runner ]; then
     echo "::warning::$platform: $reason. Falling back to the GitHub-hosted runner $labels; its minutes are billed on private repositories."
     detail=github-runner
   else
-    if [ "$idle" -eq 0 ]; then
+    if [ "$online" -eq 0 ]; then
+      echo "::warning::$platform: the matching self-hosted runner(s) are registered but offline. The job queues until one is back; GitHub cancels it after 24 hours. $way_out"
+    elif [ "$idle" -eq 0 ]; then
       echo "::notice::$platform: $online matching runner(s) online, all busy. The job queues for one; it does not move to a GitHub-hosted runner."
     fi
     detail="$where, $online online, $idle idle"
