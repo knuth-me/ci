@@ -1,0 +1,13 @@
+{
+  "env": {"PLATFORMS": "linux-x64 macos-arm64 windows-x64"},
+  "pages": [{"total_count": 2, "runners": [
+    {"id": 3, "name": "arc-ci-runner-77rnq", "os": "unknown", "status": "online", "busy": false, "labels": []},
+    {"id": 2, "name": "arc-k3sm-ci-runner-t4475", "os": "unknown", "status": "online", "busy": false, "labels": []}
+  ]}],
+  "first": "linux-x64",
+  "runners": {
+    "linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": true},
+    "macos-arm64": {"runs_on": ["arc-k3sm-macos"], "where": "arc-k3sm", "tag": "arm64, arc-k3sm", "available": true},
+    "windows-x64": {"runs_on": "windows-latest", "where": "github-runner", "tag": "x64, github-runner", "available": false}
+  }
+}

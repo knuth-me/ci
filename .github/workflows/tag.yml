@@ -20,6 +20,14 @@ on:
         description: A Cargo.toml in the caller whose version is the floor, instead of `floor`.
         type: string
         default: ''
+      runs-on:
+        description: JSON runs-on value for the job (Linux), for example pick.yml's `runner` output.
+        type: string
+        default: '"ubuntu-latest"'
+      where:
+        description: Where that is, for the job's name; pick.yml's `where` output.
+        type: string
+        default: github-runner
     outputs:
       version:
         description: X.Y.Z
@@ -33,8 +41,8 @@ on:
 
 jobs:
   version:
-    name: version (github-runner)
-    runs-on: ubuntu-latest
+    name: version (${{ inputs.where }})
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 10
     outputs:
       version: ${{ steps.tag.outputs.version }}

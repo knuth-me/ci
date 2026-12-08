@@ -3,8 +3,7 @@
 Shared GitHub Actions workflows and actions for the repositories of several owners. Public, because
 that is what lets another owner call it; it holds no secrets, addresses or host names.
 
-A job on GitHub's runners is a reusable workflow here. Steps on our own runners are composite
-actions used inside the caller's own jobs.
+A whole job is a reusable workflow here. Steps inside the caller's own jobs are composite actions.
 
 | Piece | Kind | Does |
 |---|---|---|
@@ -97,6 +96,9 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 ```
+
+Both run on `ubuntu-latest` unless given `runs-on` (JSON) and `where`, from the picker's `runner` and
+`where` outputs.
 
 The version is the highest `vX.Y.Z` tag plus a patch, or a minor or major when the pull request is
 labelled `release:minor` or `release:major`.

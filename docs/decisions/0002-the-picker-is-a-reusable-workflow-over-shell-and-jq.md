@@ -14,7 +14,8 @@
    first platform for a caller with one.
 4. **Online decides, not busy.** A busy self-hosted runner is queued for, never swapped for a paid
    one.
-5. **ARC runners are found by name**, because GitHub lists them with no labels.
+5. **ARC runners are matched by their scale set's label or by name**, because GitHub lists them with
+   no labels today. `runs-on` is the scale set's label.
 6. **No switch forbids the paid fallback.** A job always ends on a runner.
 7. **Mistakes are loud:** an unknown platform or fallback key fails, and so does a token that cannot
    list the runners. No token at all warns and uses GitHub's runners.

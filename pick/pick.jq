@@ -2,7 +2,8 @@
 # (<os>-<arch>), $pool, $arc and $k3sm (labels), $fallback (the GitHub-hosted runs-on value).
 #
 # ONLINE decides, never busy: a busy runner is queued for, not routed around.
-# ARC runners are listed with no labels at all, so they are found by ARC's name for them,
+# An ARC runner matches by its scale set's label ($arc, $k3sm) where the listing shows it. Today
+# GitHub lists ARC runners with no labels at all, so they are also found by ARC's name for them,
 # <scale set>-runner-<suffix>, where the scale sets are arc-<repository> and, on the Mac,
 # arc-k3sm-<repository>.
 
@@ -22,9 +23,11 @@ def picked($runs_on; $where; $matches):
 #    the job on a runner of another OS or architecture.
 | [$online[] | select(has_label("self-hosted") and has_label($pool) and has_label($os) and has_label($arch_label))] as $docker
 # 2. ARC in the k3s cluster: Linux x64 only.
-| [$online[] | select($platform == "linux-x64" and scale_set_runner("arc-") and (scale_set_runner("arc-k3sm-") | not))] as $in_cluster
+| [$online[] | select($platform == "linux-x64" and
+    (has_label($arc) or
+     (scale_set_runner("arc-") and (scale_set_runner("arc-k3sm-") | not) and (has_label($k3sm) | not))))] as $in_cluster
 # 3. ARC on k3sm on the Mac: macOS arm64 only.
-| [$online[] | select($platform == "macos-arm64" and scale_set_runner("arc-k3sm-"))] as $on_mac
+| [$online[] | select($platform == "macos-arm64" and (has_label($k3sm) or scale_set_runner("arc-k3sm-")))] as $on_mac
 | if ($docker | length) > 0 then picked(["self-hosted", $pool, $os, $arch_label]; "self-hosted"; $docker)
   elif ($in_cluster | length) > 0 then picked([$arc]; "arc"; $in_cluster)
   elif ($on_mac | length) > 0 then picked([$k3sm]; "arc-k3sm"; $on_mac)

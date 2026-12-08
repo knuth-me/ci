@@ -1,0 +1,12 @@
+{
+  "env": {"PLATFORMS": "linux-x64 macos-arm64"},
+  "pages": [{"runners": [
+    {"name": "mac-one", "status": "online", "busy": false, "labels": [{"name": "arc-k3sm-macos"}]},
+    {"name": "linux-one", "status": "online", "busy": true, "labels": [{"name": "arc-k3s"}]}
+  ]}],
+  "first": "linux-x64",
+  "runners": {
+    "linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": true},
+    "macos-arm64": {"runs_on": ["arc-k3sm-macos"], "where": "arc-k3sm", "tag": "arm64, arc-k3sm", "available": true}
+  }
+}

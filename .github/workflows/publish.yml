@@ -20,11 +20,19 @@ on:
         description: Release title; the tag when empty.
         type: string
         default: ''
+      runs-on:
+        description: JSON runs-on value for the job (Linux), for example pick.yml's `runner` output.
+        type: string
+        default: '"ubuntu-latest"'
+      where:
+        description: Where that is, for the job's name; pick.yml's `where` output.
+        type: string
+        default: github-runner
 
 jobs:
   release:
-    name: release (github-runner)
-    runs-on: ubuntu-latest
+    name: release (${{ inputs.where }})
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 30
     permissions:
       contents: write

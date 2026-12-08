@@ -6,6 +6,6 @@ what implements it, and names those paths on its `- Mechanism:` line.
 
 | # | Title | Status |
 |---|---|---|
-| [0001](0001-one-public-repository-called-at-v1.md) | One public repository holds the shared CI, callers use `@v1`, and it checks itself on GitHub's runners | accepted |
+| [0001](0001-one-public-repository-called-at-v1.md) | One public repository holds the shared CI, callers use `@v1`, and it checks itself with its own picker | accepted |
 | [0002](0002-the-picker-is-a-reusable-workflow-over-shell-and-jq.md) | The picker is a reusable workflow over shell and jq, one call for every platform | accepted |
 | [0003](0003-setup-steps-are-composite-actions-in-shell.md) | Setup steps are composite actions in shell, with no third-party setup action | accepted |

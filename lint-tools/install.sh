@@ -66,7 +66,7 @@ for tool in $(printf '%s' "$TOOLS" | tr ',\n' '  '); do
         command -v python3 > /dev/null 2>&1 || fail "yamllint needs apt or python3 on this runner"
         venv="$RUNNER_TEMP/lint-tools/venv"
         python3 -m venv "$venv"
-        "$venv/bin/pip" install --quiet --disable-pip-version-check yamllint
+        "$venv/bin/pip" install --quiet --no-cache-dir --disable-pip-version-check yamllint
         ln -sf "$venv/bin/yamllint" "$bin/yamllint"
         "$bin/yamllint" --version
         continue
