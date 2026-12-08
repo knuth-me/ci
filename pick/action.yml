@@ -3,11 +3,8 @@ description: Choose a self-hosted or GitHub-hosted runner for each platform. Cal
 
 inputs:
   token:
-    description: Token that may list this repository's self-hosted runners. Empty means none can be seen.
+    description: Token that may list this repository's self-hosted runners. Empty means GitHub-hosted runners.
     default: ''
-  github-runners:
-    description: "'true' lets a platform with no online self-hosted runner go to GitHub's."
-    default: 'false'
   platforms:
     description: <os>-<arch> separated by spaces or newlines.
     default: linux-x64
@@ -53,7 +50,6 @@ runs:
       name: Pick a runner for each platform
       shell: bash
       env:
-        ALLOW_HOSTED: ${{ inputs.github-runners }}
         GH_TOKEN: ${{ inputs.token }}
         PLATFORMS: ${{ inputs.platforms }}
         FALLBACKS: ${{ inputs.fallbacks }}

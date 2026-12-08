@@ -1,5 +1,4 @@
 {
-  "env": {"ALLOW_HOSTED": "true"},
   "pages": [{"runners": [
     {"name": "arc-k3sm-repo-runner-ab12c", "status": "online", "busy": false, "labels": []},
     {"name": "someone-elses-jit-runner", "status": "online", "busy": false, "labels": []},

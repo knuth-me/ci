@@ -41,7 +41,7 @@ Several platforms in one call, read from the `runners` map:
 ```yaml
     with:
       platforms: linux-x64 macos-arm64 windows-x64
-      fallbacks: '{"macos-arm64":"macos-26"}'   # used only when GitHub's runners may be
+      fallbacks: '{"macos-arm64":"macos-26"}'
 # in a job:
     name: test (${{ fromJSON(needs.pick.outputs.runners)['macos-arm64'].tag }})   # test (arm64, arc-k3sm)
     runs-on: ${{ fromJSON(needs.pick.outputs.runners)['macos-arm64'].runs_on }}
@@ -50,35 +50,23 @@ Several platforms in one call, read from the `runners` map:
 Platforms: `linux-x64`, `linux-arm64`, `macos-arm64`, `macos-x64`, `windows-x64`, `windows-arm64`.
 For each, in order:
 
-1. `self-hosted`: a runner labelled `self-hosted`, `homelab`, the OS and the architecture.
-2. `arc`: for `linux-x64`, an ARC runner (`runs-on: arc-k3s`).
-3. `arc-k3sm`: for `macos-arm64`, an ARC runner on k3sm (`runs-on: arc-k3sm-macos`).
+1. `self-hosted`: an online runner labelled `self-hosted`, `homelab`, the OS and the architecture.
+2. `arc`: for `linux-x64`, an online ARC runner (`runs-on: arc-k3s`).
+3. `arc-k3sm`: for `macos-arm64`, an online ARC runner on k3sm (`runs-on: arc-k3sm-macos`).
+4. `github-runner`: GitHub's runner, with a warning.
 
-An online runner wins, in that order. A busy one is waited for, and so is one that is registered but
-offline (with a warning; GitHub cancels a job queued for 24 hours). With none listed, `linux-x64`
-and `macos-arm64` queue for their scale set's label, with a warning: an ARC runner takes one job, so
-for a moment none may be listed. A repository with no such scale set waits there until GitHub cancels
-the job. The other platforms, which the homelab has no pool for, go to GitHub's runner
-(`github-runner`) with a warning.
+A busy self-hosted runner is waited for. An unknown platform or fallback key fails. No token warns
+and uses GitHub's runners; a token that cannot list the runners fails. `pool-label`, `arc-label` and
+`k3sm-label` replace the labels. `runner`, `where` and `available` describe the first platform.
 
-An unknown platform or fallback key fails, and so does a token that cannot list the runners. With no
-token no runner can be seen: `linux-x64` and `macos-arm64` **fail**, and the other platforms go to
-GitHub's. `pool-label`, `arc-label` and `k3sm-label` replace the labels. `runner`, `where` and
-`available` describe the first platform; `available` is true only when a runner is online.
+An ARC runner takes one job, so while it is replaced a working pool can have none online. When
+`linux-x64` or `macos-arm64` finds none, the list is read again every 5 seconds for up to 45 seconds
+before GitHub's runner is chosen. A repository with no such pool waits those 45 seconds every time.
 
-### Where the check runs, and using GitHub's runners
-
-The check runs on the caller's own Linux runner (`arc-label`, `arc-k3s`), so a run needs no
-GitHub-hosted runner. When the homelab, or only its Linux pool, is down, set the variable
-`CI_GITHUB_RUNNERS` to `true` on the calling repository (or its organisation, where the plan shares
-variables with that repository), or pass the input `github-runners: true`. The check then runs on
-`ubuntu-latest`, and a platform with no online runner goes to GitHub's.
-
-Cancel a queued run first, then **re-run all jobs** (or push again). There is no automatic fallback:
-`runs-on` cannot say "this runner or else that one", and the check cannot run on the Mac pool, whose
-runner does not resolve the `$/` the workflow uses. A repository with no Linux scale set must set the
-variable, or its check queues until GitHub cancels it. A pull request from a fork is always treated
-as `github-runners: true`.
+The check runs on the caller's own Linux runner (`arc-label`, `arc-k3s`), so it uses no GitHub-hosted
+runner; a pull request from a fork is checked on `ubuntu-latest`. With the Linux pool down the check
+itself queues, and GitHub cancels it after 24 hours: nothing falls back. It cannot run on the Mac
+pool, whose runner does not resolve the `$/` the workflow uses.
 
 ## Setup actions
 
@@ -132,8 +120,8 @@ labelled `release:minor` or `release:major`.
 
 - The secret `SELF_HOSTED_GH_ACTIONS_RUNNER_POOL`: a token that may list its self-hosted runners.
   The job's built-in token cannot. Pass it by name; `secrets: inherit` does not cross owners.
-- Self-hosted runners registered to it: a Linux ARC scale set labelled `arc-k3s` for the check, and
-  one for every `linux-x64` or `macos-arm64` it asks for.
+- Self-hosted runners registered to it, among them a Linux ARC scale set labelled `arc-k3s`: the
+  picker's check runs there, and without it the check queues until GitHub cancels it.
 - An Actions policy that allows `knuth-me/ci`, where the owner restricts actions.
 
 ## Releasing this repository

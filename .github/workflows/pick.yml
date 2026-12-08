@@ -1,10 +1,10 @@
-# Reusable: where each platform's jobs run. A self-hosted runner: a busy or offline one is queued
-# for, never swapped for GitHub's. The check itself runs on the caller's self-hosted Linux runner
-# and only returns labels. The rules are pick/pick.jq.
+# Reusable: where each platform's jobs run. A self-hosted runner when one is ONLINE (a busy one is
+# queued for, never swapped for a paid runner), else GitHub's. The check itself runs on the caller's
+# self-hosted Linux runner (`arc-label`), on GitHub's for a pull request from a fork, and only
+# returns labels. The rules are pick/pick.jq.
 #
-# Homelab down, or only its Linux pool: set the caller's variable CI_GITHUB_RUNNERS to true and run
-# all jobs again. A repository with no Linux scale set needs it too, or its check queues until GitHub
-# cancels it after 24 hours. The check cannot run on the Mac pool: its runner does not resolve the
+# With the Linux pool down, or in a repository that has none, the check queues until a runner takes it
+# or GitHub cancels it after 24 hours. It cannot run on the Mac pool: that runner does not resolve the
 # `$/` below.
 #
 #   jobs:
@@ -47,19 +47,11 @@ on:
         description: Label of the ARC scale sets on k3sm (macOS arm64).
         type: string
         default: arc-k3sm-macos
-      github-runners:
-        description: >-
-          true: the check runs on ubuntu-latest, and a platform with no online self-hosted runner
-          goes to GitHub's. The caller's variable CI_GITHUB_RUNNERS=true does the same. Always on
-          for a pull request from a fork.
-        type: boolean
-        default: false
     secrets:
       runner-list-token:
         description: >-
-          Token that may list the calling repository's self-hosted runners. Without it linux-x64 and
-          macos-arm64 fail unless GitHub's runners are allowed; other platforms go to GitHub's with
-          a warning. A token that cannot list them fails.
+          Token that may list the calling repository's self-hosted runners. Without it every job
+          goes to a GitHub-hosted runner, with a warning. A token that cannot list them fails.
         required: false
     outputs:
       runners:
@@ -76,18 +68,15 @@ on:
         description: "'true' when a matching self-hosted runner is online, for the first platform."
         value: ${{ jobs.check.outputs.available }}
 
-# `vars` and `github` here are the caller's. A pull request from a fork gets no secret and must not
-# reach a self-hosted runner by default, so it counts as github-runners: true. The same expression
-# is written three times below because `runs-on` and a job's name cannot read `env`.
+# `github` here is the caller's. A pull request from a fork gets no secret and must not reach a
+# self-hosted runner. The condition is written twice because a job's name cannot read `env`.
 jobs:
   check:
     name: >-
-      check (${{ (inputs.github-runners || vars.CI_GITHUB_RUNNERS == 'true' ||
-      (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository))
+      check (${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository
       && 'github-runner' || 'self-hosted' }})
     runs-on: >-
-      ${{ (inputs.github-runners || vars.CI_GITHUB_RUNNERS == 'true' ||
-      (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository))
+      ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository
       && 'ubuntu-latest' || inputs.arc-label }}
     timeout-minutes: 10
     permissions: {}
@@ -102,10 +91,6 @@ jobs:
         uses: $/pick
         with:
           token: ${{ secrets.runner-list-token }}
-          github-runners: >-
-            ${{ (inputs.github-runners || vars.CI_GITHUB_RUNNERS == 'true' ||
-            (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository))
-            && 'true' || 'false' }}
           platforms: ${{ inputs.platforms }}
           fallbacks: ${{ inputs.fallbacks }}
           pool-label: ${{ inputs.pool-label }}

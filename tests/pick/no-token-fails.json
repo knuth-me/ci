@@ -1,5 +1,0 @@
-{
-  "env": {"GH_TOKEN": "", "RUNNERS_FILE": ""},
-  "fails": true,
-  "log": ["::error::linux-x64: no runner-list token was given. To use GitHub's runners instead"]
-}

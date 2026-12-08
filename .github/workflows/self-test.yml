@@ -1,6 +1,6 @@
 # This repository checks itself, on the runners its own picker chooses: self-hosted Linux and Mac
-# (GitHub's for a pull request from a fork, which gets no secret). Nothing runs on Windows. The
-# workflows and actions are called from this commit.
+# when they are online, GitHub's otherwise (and for a pull request from a fork, which gets no
+# secret). Nothing runs on Windows. The workflows and actions are called from this commit.
 # publish.yml is not run here, because running it makes a release.
 name: self-test
 

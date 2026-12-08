@@ -1,0 +1,10 @@
+{
+  "env": {"PLATFORMS": "macos-arm64"},
+  "pages": [{"runners": [{"name": "arc-k3sm-repo-runner-cd34e", "status": "offline", "busy": false, "labels": []}]}],
+  "first": "macos-arm64",
+  "runners": {"macos-arm64": {"runs_on": "macos-latest", "where": "github-runner", "tag": "arm64, github-runner", "available": false}},
+  "log": [
+    "reading the list again for up to 45 seconds",
+    "::warning::macos-arm64: no matching self-hosted runner is online. Falling back to the GitHub-hosted runner macos-latest"
+  ]
+}
