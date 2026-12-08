@@ -1,0 +1,39 @@
+name: Version and tag
+description: Next vX.Y.Z from the tags and release labels, optionally tagged. Called by .github/workflows/tag.yml.
+
+inputs:
+  push:
+    description: Tag the commit.
+    default: 'false'
+  floor:
+    description: Lowest version, and the first one when there is no tag.
+    default: '0.1.0'
+  floor-file:
+    description: A Cargo.toml whose version is the floor.
+    default: ''
+
+outputs:
+  version:
+    description: X.Y.Z
+    value: ${{ steps.tag.outputs.version }}
+  tag:
+    description: vX.Y.Z
+    value: ${{ steps.tag.outputs.tag }}
+  level:
+    description: patch, minor or major
+    value: ${{ steps.tag.outputs.level }}
+
+runs:
+  using: composite
+  steps:
+    - id: tag
+      name: Work out the version
+      shell: bash
+      env:
+        PUSH: ${{ inputs.push }}
+        FLOOR: ${{ inputs.floor }}
+        FLOOR_FILE: ${{ inputs.floor-file }}
+        EVENT: ${{ github.event_name }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ github.token }}
+      run: sh "$GITHUB_ACTION_PATH/tag.sh"

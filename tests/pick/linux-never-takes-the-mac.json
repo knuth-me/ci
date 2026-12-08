@@ -1,0 +1,10 @@
+{
+  "pages": [{"runners": [
+    {"name": "arc-k3sm-repo-runner-ab12c", "status": "online", "busy": false, "labels": []},
+    {"name": "someone-elses-jit-runner", "status": "online", "busy": false, "labels": []},
+    {"name": "arc-repo-runner-zz99z", "status": "offline", "busy": false, "labels": []}
+  ]}],
+  "first": "linux-x64",
+  "runners": {"linux-x64": {"runs_on": "ubuntu-latest", "where": "github-runner", "tag": "x64, github-runner", "available": false}},
+  "log": ["::warning::linux-x64: no matching self-hosted runner is online. Falling back to the GitHub-hosted runner ubuntu-latest"]
+}

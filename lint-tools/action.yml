@@ -1,0 +1,28 @@
+name: Lint tools
+description: taplo, hadolint, shellcheck, actionlint, yamllint and jq on Linux and macOS runners.
+
+inputs:
+  tools:
+    description: Which to install, separated by spaces.
+    default: taplo hadolint shellcheck yamllint jq
+  taplo-version:
+    default: 0.10.0
+  hadolint-version:
+    default: 2.15.1
+  shellcheck-version:
+    default: 0.11.0
+  actionlint-version:
+    default: 1.7.12
+
+runs:
+  using: composite
+  steps:
+    - name: Install lint tools
+      shell: bash
+      env:
+        TOOLS: ${{ inputs.tools }}
+        TAPLO_VERSION: ${{ inputs.taplo-version }}
+        HADOLINT_VERSION: ${{ inputs.hadolint-version }}
+        SHELLCHECK_VERSION: ${{ inputs.shellcheck-version }}
+        ACTIONLINT_VERSION: ${{ inputs.actionlint-version }}
+      run: sh "$GITHUB_ACTION_PATH/install.sh"

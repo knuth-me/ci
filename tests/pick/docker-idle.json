@@ -1,0 +1,9 @@
+{
+  "pages": [{"runners": [
+    {"name": "box-repo-1", "status": "online", "busy": false, "labels": [{"name": "self-hosted"}, {"name": "homelab"}, {"name": "Linux"}, {"name": "X64"}]},
+    {"name": "arc-repo-runner-ab12c", "status": "online", "busy": false, "labels": []}
+  ]}],
+  "first": "linux-x64",
+  "runners": {"linux-x64": {"runs_on": ["self-hosted", "homelab", "linux", "X64"], "where": "self-hosted", "tag": "x64, self-hosted", "available": true}},
+  "log": ["Selected runner for linux-x64: self-hosted,homelab,linux,X64 (self-hosted, 1 online, 1 idle)"]
+}

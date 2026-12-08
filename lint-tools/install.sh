@@ -1,0 +1,73 @@
+#!/bin/sh
+# Installs lint tools for one job. The release tools go in the job's temp directory (no sudo) and
+# come first on PATH, so a runner's older copy is not used. yamllint and jq are used where present
+# and installed with apt where not.
+#
+# In: TOOLS, TAPLO_VERSION, HADOLINT_VERSION, SHELLCHECK_VERSION, ACTIONLINT_VERSION, RUNNER_OS,
+#     RUNNER_ARCH, RUNNER_TEMP, GITHUB_PATH.
+set -euf
+
+fail() {
+  echo "::error::$*"
+  exit 1
+}
+as_root() {
+  if [ "$(id -u)" = 0 ]; then "$@"; else sudo -n "$@"; fi
+}
+
+: "${RUNNER_TEMP:?not set}" "${GITHUB_PATH:?not set}"
+
+# Each project names its OS and processor its own way.
+case "$RUNNER_OS/$RUNNER_ARCH" in
+  Linux/X64) taplo=linux-x86_64 hadolint=linux-x86_64 shellcheck=linux.x86_64 actionlint=linux_amd64 ;;
+  Linux/ARM64) taplo=linux-aarch64 hadolint=linux-arm64 shellcheck=linux.aarch64 actionlint=linux_arm64 ;;
+  macOS/ARM64) taplo=darwin-aarch64 hadolint=macos-arm64 shellcheck=darwin.aarch64 actionlint=darwin_arm64 ;;
+  macOS/X64) taplo=darwin-x86_64 hadolint=macos-x86_64 shellcheck=darwin.x86_64 actionlint=darwin_amd64 ;;
+  *) fail "lint-tools runs on Linux and macOS, not $RUNNER_OS/$RUNNER_ARCH" ;;
+esac
+
+bin="$RUNNER_TEMP/lint-tools/bin"
+work="$RUNNER_TEMP/lint-tools/work"
+mkdir -p "$bin" "$work"
+echo "$bin" >> "$GITHUB_PATH"
+
+fetch() { # <url> <file>
+  curl --proto '=https' --tlsv1.2 --retry 5 --retry-connrefused -fsSL -o "$2" "$1"
+}
+
+for tool in $(printf '%s' "$TOOLS" | tr ',\n' '  '); do
+  case "$tool" in
+    taplo)
+      fetch "https://github.com/tamasfe/taplo/releases/download/$TAPLO_VERSION/taplo-$taplo.gz" "$work/taplo.gz"
+      gunzip -f "$work/taplo.gz"
+      install -m 0755 "$work/taplo" "$bin/taplo"
+      "$bin/taplo" --version
+      ;;
+    hadolint)
+      fetch "https://github.com/hadolint/hadolint/releases/download/v$HADOLINT_VERSION/hadolint-$hadolint" "$work/hadolint"
+      install -m 0755 "$work/hadolint" "$bin/hadolint"
+      "$bin/hadolint" --version
+      ;;
+    shellcheck)
+      fetch "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.$shellcheck.tar.xz" "$work/shellcheck.tar.xz"
+      tar -xJf "$work/shellcheck.tar.xz" -C "$work"
+      install -m 0755 "$work/shellcheck-v$SHELLCHECK_VERSION/shellcheck" "$bin/shellcheck"
+      "$bin/shellcheck" --version
+      ;;
+    actionlint)
+      fetch "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_$actionlint.tar.gz" "$work/actionlint.tar.gz"
+      tar -xzf "$work/actionlint.tar.gz" -C "$work" actionlint
+      install -m 0755 "$work/actionlint" "$bin/actionlint"
+      "$bin/actionlint" -version
+      ;;
+    yamllint | jq)
+      if ! command -v "$tool" > /dev/null 2>&1; then
+        command -v apt-get > /dev/null 2>&1 || fail "$tool is not on this runner and there is no apt to install it with"
+        as_root apt-get update
+        as_root apt-get install -y --no-install-recommends "$tool"
+      fi
+      "$tool" --version
+      ;;
+    *) fail "unknown tool '$tool' (taplo, hadolint, shellcheck, actionlint, yamllint, jq)" ;;
+  esac
+done

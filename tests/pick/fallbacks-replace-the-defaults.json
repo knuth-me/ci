@@ -1,0 +1,9 @@
+{
+  "env": {"PLATFORMS": "linux-x64 macos-arm64", "FALLBACKS": "{\"linux-x64\":\"ubuntu-24.04\",\"macos-arm64\":[\"macos-26\",\"big\"]}"},
+  "pages": [{"runners": []}],
+  "first": "linux-x64",
+  "runners": {
+    "linux-x64": {"runs_on": "ubuntu-24.04", "where": "github-runner", "tag": "x64, github-runner", "available": false},
+    "macos-arm64": {"runs_on": ["macos-26", "big"], "where": "github-runner", "tag": "arm64, github-runner", "available": false}
+  }
+}
