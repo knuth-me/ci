@@ -1,0 +1,8 @@
+{
+  "pages": [
+    {"runners": [{"name": "box-1", "status": "offline", "busy": false, "labels": [{"name": "self-hosted"}, {"name": "homelab"}, {"name": "Linux"}, {"name": "X64"}]}]},
+    {"runners": [{"name": "box-2", "status": "online", "busy": false, "labels": [{"name": "self-hosted"}, {"name": "homelab"}, {"name": "Linux"}, {"name": "X64"}]}]}
+  ],
+  "first": "linux-x64",
+  "runners": {"linux-x64": {"runs_on": ["self-hosted", "homelab", "linux", "X64"], "where": "self-hosted", "tag": "x64, self-hosted", "available": true}}
+}

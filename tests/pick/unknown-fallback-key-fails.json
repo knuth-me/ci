@@ -1,0 +1,6 @@
+{
+  "env": {"FALLBACKS": "{\"linux\":\"ubuntu-24.04\"}"},
+  "pages": [{"runners": []}],
+  "fails": true,
+  "log": ["::error::fallbacks must be a JSON object"]
+}

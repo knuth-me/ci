@@ -1,0 +1,28 @@
+name: Set up Rust
+description: A Rust toolchain on GitHub's runners, the self-hosted Linux images and the self-hosted Mac.
+
+inputs:
+  toolchain:
+    description: Toolchain to install and make the default.
+    default: stable
+  components:
+    description: Components, separated by commas or spaces, for example "clippy, rustfmt".
+    default: ''
+  targets:
+    description: Extra targets, separated by commas or spaces.
+    default: ''
+  cc:
+    description: On Linux, install a C compiler where the runner has none.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Rust
+      shell: bash
+      env:
+        TOOLCHAIN: ${{ inputs.toolchain }}
+        COMPONENTS: ${{ inputs.components }}
+        TARGETS: ${{ inputs.targets }}
+        INSTALL_CC: ${{ inputs.cc }}
+      run: sh "$GITHUB_ACTION_PATH/setup.sh"

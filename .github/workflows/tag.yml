@@ -1,0 +1,64 @@
+# Reusable: the version this commit releases, optionally tagged. The highest vX.Y.Z tag plus a
+# patch, or a minor or major when the pull request carries the label release:minor or release:major.
+#
+# The caller grants the permissions: `contents: read` and `pull-requests: read`, and
+# `contents: write` with push: true. This file declares none, so a compute-only call needs no write.
+name: tag
+
+on:
+  workflow_call:
+    inputs:
+      push:
+        description: Tag the commit vX.Y.Z (not on a pull request).
+        type: boolean
+        default: false
+      floor:
+        description: Lowest version, and the first one when there is no tag.
+        type: string
+        default: '0.1.0'
+      floor-file:
+        description: A Cargo.toml in the caller whose version is the floor, instead of `floor`.
+        type: string
+        default: ''
+      runs-on:
+        description: JSON runs-on value for the job (Linux), for example pick.yml's `runner` output.
+        type: string
+        default: '"ubuntu-latest"'
+      where:
+        description: Where that is, for the job's name; pick.yml's `where` output.
+        type: string
+        default: github-runner
+    outputs:
+      version:
+        description: X.Y.Z
+        value: ${{ jobs.version.outputs.version }}
+      tag:
+        description: vX.Y.Z
+        value: ${{ jobs.version.outputs.tag }}
+      level:
+        description: patch, minor or major
+        value: ${{ jobs.version.outputs.level }}
+
+jobs:
+  version:
+    name: version (${{ inputs.where }})
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      tag: ${{ steps.tag.outputs.tag }}
+      level: ${{ steps.tag.outputs.level }}
+    steps:
+      # Every tag: the highest one is what the next version counts from.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - id: tag
+        uses: $/tag
+        with:
+          push: ${{ inputs.push }}
+          floor: ${{ inputs.floor }}
+          floor-file: ${{ inputs.floor-file }}

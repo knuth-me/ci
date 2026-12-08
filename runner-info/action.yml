@@ -1,0 +1,16 @@
+name: Runner info
+description: Machine name, system, architecture and labels, in the log and the job summary.
+
+inputs:
+  labels:
+    description: The job's runs-on value, for example toJSON() of the picker's runs_on.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Running on
+      shell: bash
+      env:
+        LABELS: ${{ inputs.labels }}
+      run: sh "$GITHUB_ACTION_PATH/info.sh"

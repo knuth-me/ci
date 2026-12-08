@@ -1,0 +1,49 @@
+# Reusable: collects the packages the caller's jobs uploaded as workflow artifacts and publishes
+# them, with SHA256SUMS, as the GitHub release vX.Y.Z of the commit. Building and packaging stay in
+# the caller. The tag is made with the release, last, so a failed build leaves no tag behind.
+#
+# The caller grants `contents: write`.
+name: publish
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: X.Y.Z, for example tag.yml's `version` output.
+        type: string
+        required: true
+      artifacts:
+        description: Pattern of the artifact names to publish.
+        type: string
+        default: pkg-*
+      title:
+        description: Release title; the tag when empty.
+        type: string
+        default: ''
+      runs-on:
+        description: JSON runs-on value for the job (Linux), for example pick.yml's `runner` output.
+        type: string
+        default: '"ubuntu-latest"'
+      where:
+        description: Where that is, for the job's name; pick.yml's `where` output.
+        type: string
+        default: github-runner
+
+jobs:
+  release:
+    name: release (${{ inputs.where }})
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: ${{ inputs.artifacts }}
+          merge-multiple: true
+
+      - uses: $/publish
+        with:
+          version: ${{ inputs.version }}
+          title: ${{ inputs.title }}

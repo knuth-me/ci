@@ -1,0 +1,14 @@
+{
+  "env": {"PLATFORMS": "linux-x64 macos-arm64 linux-arm64", "POOL_LABEL": "lab", "ARC_LABEL": "my-arc", "K3SM_LABEL": "my-mac"},
+  "pages": [{"runners": [
+    {"name": "arc-repo-runner-ab12c", "status": "online", "busy": false, "labels": []},
+    {"name": "arc-k3sm-repo-runner-cd34e", "status": "online", "busy": false, "labels": []},
+    {"name": "pi-1", "status": "online", "busy": false, "labels": [{"name": "self-hosted"}, {"name": "Lab"}, {"name": "Linux"}, {"name": "ARM64"}]}
+  ]}],
+  "first": "linux-x64",
+  "runners": {
+    "linux-x64": {"runs_on": ["my-arc"], "where": "arc", "tag": "x64, arc", "available": true},
+    "macos-arm64": {"runs_on": ["my-mac"], "where": "arc-k3sm", "tag": "arm64, arc-k3sm", "available": true},
+    "linux-arm64": {"runs_on": ["self-hosted", "lab", "linux", "ARM64"], "where": "self-hosted", "tag": "arm64, self-hosted", "available": true}
+  }
+}

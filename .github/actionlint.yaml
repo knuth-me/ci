@@ -1,0 +1,6 @@
+paths:
+  .github/workflows/**:
+    ignore:
+      # `uses: $/<path>` (this repository at the running workflow's commit) is newer than actionlint
+      # 1.7.12, which asks for an @ref. The self-test run is what proves these resolve.
+      - 'specifying action "\$/[a-z-]+" in invalid format because ref is missing'

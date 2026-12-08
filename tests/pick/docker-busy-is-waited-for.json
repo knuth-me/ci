@@ -1,0 +1,8 @@
+{
+  "pages": [{"runners": [
+    {"name": "box-repo-1", "status": "online", "busy": true, "labels": [{"name": "self-hosted"}, {"name": "homelab"}, {"name": "Linux"}, {"name": "X64"}]}
+  ]}],
+  "first": "linux-x64",
+  "runners": {"linux-x64": {"runs_on": ["self-hosted", "homelab", "linux", "X64"], "where": "self-hosted", "tag": "x64, self-hosted", "available": true}},
+  "log": ["::notice::linux-x64: 1 matching runner(s) online, all busy. The job queues for one"]
+}

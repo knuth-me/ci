@@ -1,0 +1,87 @@
+# Reusable: where each platform's jobs run. A self-hosted runner when one is ONLINE (a busy one is
+# queued for, never swapped for a paid runner), else GitHub's. Runs on GitHub and only returns
+# labels; the caller's own jobs then run on the caller's own runners. The rules are pick/pick.jq.
+#
+#   jobs:
+#     pick:
+#       uses: knuth-me/ci/.github/workflows/pick.yml@v1
+#       with:
+#         platforms: linux-x64
+#       secrets:
+#         runner-list-token: ${{ secrets.SELF_HOSTED_GH_ACTIONS_RUNNER_POOL }}
+#     lint:
+#       needs: pick
+#       name: lint (x64, ${{ needs.pick.outputs.where }})
+#       runs-on: ${{ fromJSON(needs.pick.outputs.runner) }}
+name: pick
+
+on:
+  workflow_call:
+    inputs:
+      platforms:
+        description: >-
+          <os>-<arch> separated by spaces or newlines: linux-x64, linux-arm64, macos-arm64,
+          macos-x64, windows-x64, windows-arm64. An unknown one fails the run.
+        type: string
+        default: linux-x64
+      fallbacks:
+        description: >-
+          JSON object replacing the GitHub-hosted runner of some platforms, for example
+          {"macos-arm64":"macos-26"}.
+        type: string
+        default: ''
+      pool-label:
+        description: Label of the self-hosted Docker or native pool.
+        type: string
+        default: homelab
+      arc-label:
+        description: Label of the ARC scale sets in the cluster (Linux x64).
+        type: string
+        default: arc-k3s
+      k3sm-label:
+        description: Label of the ARC scale sets on k3sm (macOS arm64).
+        type: string
+        default: arc-k3sm-macos
+    secrets:
+      runner-list-token:
+        description: >-
+          Token that may list the calling repository's self-hosted runners. Without it every job
+          goes to a GitHub-hosted runner, with a warning. A token that cannot list them fails.
+        required: false
+    outputs:
+      runners:
+        description: >-
+          JSON map from each platform to {runs_on, where, tag, available}; tag is "<arch>, <where>".
+        value: ${{ jobs.check.outputs.runners }}
+      runner:
+        description: JSON value for runs-on, for the first platform.
+        value: ${{ jobs.check.outputs.runner }}
+      where:
+        description: self-hosted, arc, arc-k3sm or github-runner, for the first platform.
+        value: ${{ jobs.check.outputs.where }}
+      available:
+        description: "'true' when a matching self-hosted runner is online, for the first platform."
+        value: ${{ jobs.check.outputs.available }}
+
+jobs:
+  check:
+    name: check (github-runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      runners: ${{ steps.pick.outputs.runners }}
+      runner: ${{ steps.pick.outputs.runner }}
+      where: ${{ steps.pick.outputs.where }}
+      available: ${{ steps.pick.outputs.available }}
+    steps:
+      # `$/` is this repository at the commit of this workflow, whoever calls it.
+      - id: pick
+        uses: $/pick
+        with:
+          token: ${{ secrets.runner-list-token }}
+          platforms: ${{ inputs.platforms }}
+          fallbacks: ${{ inputs.fallbacks }}
+          pool-label: ${{ inputs.pool-label }}
+          arc-label: ${{ inputs.arc-label }}
+          k3sm-label: ${{ inputs.k3sm-label }}

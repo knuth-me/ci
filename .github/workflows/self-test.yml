@@ -1,0 +1,98 @@
+# This repository checks itself, on the runners its own picker chooses: self-hosted Linux and Mac
+# when they are online, GitHub's otherwise (and for Windows, and for a pull request from a fork,
+# which gets no secret). The workflows and actions are called from this commit.
+# publish.yml is not run here, because running it makes a release.
+name: self-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: self-test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pick:
+    uses: ./.github/workflows/pick.yml
+    with:
+      platforms: linux-x64 macos-arm64 windows-x64
+    secrets:
+      runner-list-token: ${{ secrets.SELF_HOSTED_GH_ACTIONS_RUNNER_POOL }}
+
+  lint:
+    name: lint (${{ fromJSON(needs.pick.outputs.runners)['linux-x64'].tag }})
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runners)['linux-x64'].runs_on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./runner-info
+        with:
+          labels: ${{ toJSON(fromJSON(needs.pick.outputs.runners)['linux-x64'].runs_on) }}
+      - uses: ./lint-tools
+        with:
+          tools: shellcheck actionlint yamllint jq
+      - run: make lint
+
+  test:
+    name: test ${{ matrix.platform }} (${{ fromJSON(needs.pick.outputs.runners)[matrix.platform].tag }})
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runners)[matrix.platform].runs_on }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux-x64, macos-arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./runner-info
+        with:
+          labels: ${{ toJSON(fromJSON(needs.pick.outputs.runners)[matrix.platform].runs_on) }}
+      - uses: ./lint-tools
+        with:
+          tools: jq
+      - run: make test
+
+  actions:
+    name: actions ${{ matrix.platform }} (${{ fromJSON(needs.pick.outputs.runners)[matrix.platform].tag }})
+    needs: pick
+    runs-on: ${{ fromJSON(needs.pick.outputs.runners)[matrix.platform].runs_on }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux-x64, macos-arm64, windows-x64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./runner-info
+        with:
+          labels: ${{ toJSON(fromJSON(needs.pick.outputs.runners)[matrix.platform].runs_on) }}
+      - uses: ./setup-rust
+        with:
+          components: clippy, rustfmt
+      - run: cargo --version
+      - run: cargo clippy --version
+      - uses: ./lint-tools
+        if: runner.os != 'Windows'
+        with:
+          tools: taplo hadolint shellcheck gh yamllint jq
+      - if: runner.os != 'Windows'
+        run: |
+          command -v taplo hadolint shellcheck gh yamllint
+          shellcheck --version
+          yamllint --version
+
+  version:
+    needs: pick
+    uses: ./.github/workflows/tag.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      runs-on: ${{ toJSON(fromJSON(needs.pick.outputs.runners)['linux-x64'].runs_on) }}
+      where: ${{ fromJSON(needs.pick.outputs.runners)['linux-x64'].where }}

@@ -1,0 +1,9 @@
+{
+  "pages": [{"runners": [
+    {"name": "box-repo-1", "status": "offline", "busy": false, "labels": [{"name": "self-hosted"}, {"name": "homelab"}, {"name": "Linux"}, {"name": "X64"}]},
+    {"name": "arc-repo-runner-ab12c", "status": "online", "busy": true, "labels": []}
+  ]}],
+  "first": "linux-x64",
+  "runners": {"linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": true}},
+  "log": ["::notice::linux-x64: 1 matching runner(s) online, all busy. The job queues for one"]
+}

@@ -1,0 +1,6 @@
+{
+  "env": {"PLATFORMS": "linux-x64 linux-arm-64"},
+  "pages": [{"runners": []}],
+  "fails": true,
+  "log": ["::error::unknown platform 'linux-arm-64'"]
+}

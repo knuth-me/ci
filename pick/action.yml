@@ -1,0 +1,52 @@
+name: Pick runners
+description: Choose a self-hosted or GitHub-hosted runner for each platform. Called by .github/workflows/pick.yml.
+
+inputs:
+  token:
+    description: Token that may list this repository's self-hosted runners. Empty means GitHub-hosted runners.
+    default: ''
+  platforms:
+    description: <os>-<arch> separated by spaces or newlines.
+    default: linux-x64
+  fallbacks:
+    description: JSON object from platform to the GitHub-hosted runs-on value.
+    default: ''
+  pool-label:
+    description: Label of the self-hosted Docker or native pool.
+    default: homelab
+  arc-label:
+    description: Label of the ARC scale sets in the cluster (Linux x64).
+    default: arc-k3s
+  k3sm-label:
+    description: Label of the ARC scale sets on k3sm (macOS arm64).
+    default: arc-k3sm-macos
+
+outputs:
+  runners:
+    description: 'JSON map: platform to {runs_on, where, tag, available}.'
+    value: ${{ steps.pick.outputs.runners }}
+  runner:
+    description: JSON value for runs-on, for the first platform.
+    value: ${{ steps.pick.outputs.runner }}
+  where:
+    description: self-hosted, arc, arc-k3sm or github-runner, for the first platform.
+    value: ${{ steps.pick.outputs.where }}
+  available:
+    description: "'true' when a matching self-hosted runner is online, for the first platform."
+    value: ${{ steps.pick.outputs.available }}
+
+runs:
+  using: composite
+  steps:
+    - id: pick
+      name: Pick a runner for each platform
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PLATFORMS: ${{ inputs.platforms }}
+        FALLBACKS: ${{ inputs.fallbacks }}
+        POOL_LABEL: ${{ inputs.pool-label }}
+        ARC_LABEL: ${{ inputs.arc-label }}
+        K3SM_LABEL: ${{ inputs.k3sm-label }}
+        RUNNERS_FILE: ''
+      run: sh "$GITHUB_ACTION_PATH/pick.sh"

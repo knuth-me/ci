@@ -1,0 +1,33 @@
+name: Publish a release
+description: Checksums and a GitHub release for the files in a directory. Called by .github/workflows/publish.yml.
+
+inputs:
+  version:
+    description: X.Y.Z
+    required: true
+  directory:
+    description: Directory holding the files to publish.
+    default: dist
+  title:
+    description: Release title; the tag when empty.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # The self-hosted Linux image has no gh.
+    - name: gh, where the runner has none
+      shell: bash
+      env:
+        TOOLS: gh
+        GH_VERSION: 2.106.1
+      run: command -v gh > /dev/null 2>&1 || sh "$GITHUB_ACTION_PATH/../lint-tools/install.sh"
+
+    - name: Checksums, tag and release
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        DIR: ${{ inputs.directory }}
+        TITLE: ${{ inputs.title }}
+        GH_TOKEN: ${{ github.token }}
+      run: sh "$GITHUB_ACTION_PATH/publish.sh"
