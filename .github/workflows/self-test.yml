@@ -24,15 +24,6 @@ jobs:
     secrets:
       runner-list-token: ${{ secrets.SELF_HOSTED_GH_ACTIONS_RUNNER_POOL }}
 
-  # The check on the Mac pool, as a caller with CI_PICK_RUNS_ON gets it when its Linux pool is down.
-  pick-on-mac:
-    uses: ./.github/workflows/pick.yml
-    with:
-      platforms: macos-arm64
-      check-runs-on: arc-k3sm-macos
-    secrets:
-      runner-list-token: ${{ secrets.SELF_HOSTED_GH_ACTIONS_RUNNER_POOL }}
-
   lint:
     name: lint (${{ fromJSON(needs.pick.outputs.runners)['linux-x64'].tag }})
     needs: pick

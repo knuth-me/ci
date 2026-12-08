@@ -20,15 +20,16 @@ allowance the check never started, so no job of the run did.
    and `macos-arm64` fail, naming the setting that changes it. Platforms the homelab has no pool for
    still go to GitHub's runners.
 3. **One opt-in puts a caller back on GitHub:** the input `github-runners` or the caller's variable
-   `CI_GITHUB_RUNNERS`. `check-runs-on` or `CI_PICK_RUNS_ON` moves only the check.
+   `CI_GITHUB_RUNNERS`.
 4. **A pull request from a fork counts as opted in**, so the default never puts a fork's code on a
    self-hosted runner.
 
 ## Consequences
 
-- A repository with no Linux scale set queues at the check until it sets one of the two variables.
-  GitHub cancels a queued job after 24 hours.
-- There is no automatic fallback when the Linux pool is down.
+- A repository with no Linux scale set queues at the check until it sets the variable. GitHub
+  cancels a queued job after 24 hours.
+- There is no automatic fallback when the Linux pool is down, and the check cannot run on the Mac
+  pool: its runner (github-act-runner) does not resolve `$/`.
 - The check takes one slot of the caller's Linux scale set for a short while, and waits for one
   when all are busy, also before macOS jobs are placed.
 - While an ephemeral runner is being replaced a platform can briefly have none registered, and the

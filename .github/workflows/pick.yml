@@ -2,10 +2,10 @@
 # for, never swapped for GitHub's. The check itself runs on the caller's self-hosted Linux runner
 # and only returns labels. The rules are pick/pick.jq.
 #
-# Homelab down: set the caller's variable CI_GITHUB_RUNNERS to true and run all jobs again. Only the
-# Linux pool down: set CI_PICK_RUNS_ON to arc-k3sm-macos to run the check on the Mac instead. A
-# repository with no Linux scale set needs one of the two, or its check queues until GitHub cancels
-# it after 24 hours.
+# Homelab down, or only its Linux pool: set the caller's variable CI_GITHUB_RUNNERS to true and run
+# all jobs again. A repository with no Linux scale set needs it too, or its check queues until GitHub
+# cancels it after 24 hours. The check cannot run on the Mac pool: its runner does not resolve the
+# `$/` below.
 #
 #   jobs:
 #     pick:
@@ -40,7 +40,7 @@ on:
         type: string
         default: homelab
       arc-label:
-        description: Label of the ARC scale sets in the cluster (Linux x64).
+        description: Label of the ARC scale sets in the cluster (Linux x64). The check runs there too.
         type: string
         default: arc-k3s
       k3sm-label:
@@ -54,12 +54,6 @@ on:
           for a pull request from a fork.
         type: boolean
         default: false
-      check-runs-on:
-        description: >-
-          Label of the runner the check itself runs on. Empty means the caller's variable
-          CI_PICK_RUNS_ON, else arc-k3s.
-        type: string
-        default: ''
     secrets:
       runner-list-token:
         description: >-
@@ -94,7 +88,7 @@ jobs:
     runs-on: >-
       ${{ (inputs.github-runners || vars.CI_GITHUB_RUNNERS == 'true' ||
       (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository))
-      && 'ubuntu-latest' || inputs.check-runs-on || vars.CI_PICK_RUNS_ON || 'arc-k3s' }}
+      && 'ubuntu-latest' || inputs.arc-label }}
     timeout-minutes: 10
     permissions: {}
     outputs:

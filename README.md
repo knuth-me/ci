@@ -66,19 +66,17 @@ platform; `available` is true only when a runner is online.
 
 ### Where the check runs, and using GitHub's runners
 
-The check runs on the caller's own Linux runner (`arc-k3s`), so a run needs no GitHub-hosted runner.
-Two settings change that, as variables of the calling repository (or its organisation, where the
-plan shares them with that repository) or as inputs:
+The check runs on the caller's own Linux runner (`arc-label`, `arc-k3s`), so a run needs no
+GitHub-hosted runner. When the homelab, or only its Linux pool, is down, set the variable
+`CI_GITHUB_RUNNERS` to `true` on the calling repository (or its organisation, where the plan shares
+variables with that repository), or pass the input `github-runners: true`. The check then runs on
+`ubuntu-latest`, and a platform with no online runner goes to GitHub's.
 
-| Situation | Variable | Input | Effect |
-|---|---|---|---|
-| Homelab down | `CI_GITHUB_RUNNERS` = `true` | `github-runners: true` | The check runs on `ubuntu-latest`; a platform with no online runner goes to GitHub's |
-| Only the Linux pool down | `CI_PICK_RUNS_ON` = `arc-k3sm-macos` | `check-runs-on` | The check runs on the Mac; Linux jobs still queue |
-
-Change the variable, then **re-run all jobs** (or push again); a queued run keeps the old value, so
-cancel it first. There is no automatic fallback: `runs-on` cannot say "this runner or else that one".
-A repository with no Linux scale set must set one of the two, or its check queues until GitHub
-cancels it. A pull request from a fork is always treated as `github-runners: true`.
+Cancel a queued run first, then **re-run all jobs** (or push again). There is no automatic fallback:
+`runs-on` cannot say "this runner or else that one", and the check cannot run on the Mac pool, whose
+runner does not resolve the `$/` the workflow uses. A repository with no Linux scale set must set the
+variable, or its check queues until GitHub cancels it. A pull request from a fork is always treated
+as `github-runners: true`.
 
 ## Setup actions
 
