@@ -70,6 +70,9 @@ if [ "$isolated" = true ] || ! command -v rustup > /dev/null 2>&1; then
 fi
 
 toolchain=${TOOLCHAIN:-stable}
+# As dtolnay/rust-toolchain does: lets rustup replace a component where a rename cannot cross
+# overlayfs layers, as in a container image that already has a toolchain.
+export RUSTUP_PERMIT_COPY_RENAME=1
 set -f
 set -- toolchain install "$toolchain" --profile minimal --no-self-update
 for component in $(printf '%s' "${COMPONENTS:-}" | tr ',' ' '); do set -- "$@" --component "$component"; done

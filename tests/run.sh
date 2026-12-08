@@ -1,6 +1,7 @@
 #!/bin/sh
-# `make test`: the picker against saved runner lists, and the version rules. No network, no token
-# and no repository: RUNNERS_FILE stands where the API answer would, and tags are fed on stdin.
+# `make test`: the picker against saved runner lists, the version rules, and the publish and release
+# plans. No network, no token and no repository: RUNNERS_FILE stands where the API answer would,
+# tags are fed on stdin and release states are arguments.
 #
 # One file per picker case, tests/pick/<case>.json:
 #   env      variables for the picker (PLATFORMS, FALLBACKS, GH_TOKEN, *_LABEL)
@@ -105,6 +106,21 @@ check "floor: [package] version" 1.2.3 "$(floor "$tmp/Cargo.toml")"
 printf '[workspace]\n\n[workspace.package]\nversion = "3.0.0"\n' > "$tmp/Cargo.toml"
 check "floor: [workspace.package] version" 3.0.0 "$(floor "$tmp/Cargo.toml")"
 check "floor: no file fails" failed "$(floor "$tmp/missing.toml")"
+
+echo "publish and release plans"
+publish() { sh "$root/publish/plan.sh" "$@" 2> /dev/null || echo failed; }
+release() { sh "$root/release/plan.sh" "$@" 2> /dev/null || echo failed; }
+
+check "publish: no release yet" create "$(publish none)"
+check "publish: a draft is uploaded to and then published" "upload publish" "$(publish draft)"
+check "publish: a re-run of a published release" upload "$(publish published)"
+check "publish: unknown state fails" failed "$(publish '')"
+check "release: first run" "create move" "$(release aaa '' none)"
+check "release: tag made, release not" "create move" "$(release aaa aaa none)"
+check "release: left as a draft" "publish move" "$(release aaa '' draft)"
+check "release: only the major tag was left to move" move "$(release aaa aaa published)"
+check "release: the version is on another commit" failed "$(release aaa bbb published)"
+check "release: a tag elsewhere with no release" failed "$(release aaa bbb none)"
 
 echo "$passes passed, $failures failed"
 [ "$failures" -eq 0 ]

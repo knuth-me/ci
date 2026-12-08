@@ -30,10 +30,22 @@ if printf '%s\n' "$refs" | grep -qxF "refs/tags/$tag"; then
   [ "$tagged" = "$GITHUB_SHA" ] || fail "$tag already points at $tagged, not this run's commit $GITHUB_SHA"
 fi
 
-if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-  gh release upload "$tag" "$DIR"/* --repo "$GITHUB_REPOSITORY" --clobber
-else
-  gh release create "$tag" "$DIR"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-    --title "${TITLE:-$tag}" --generate-notes --latest
+state=none
+if draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2> /dev/null); then
+  if [ "$draft" = true ]; then state=draft; else state=published; fi
 fi
+steps=$(sh "$(dirname "$0")/plan.sh" "$state")
+for step in $steps; do
+  case "$step" in
+    create)
+      gh release create "$tag" "$DIR"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+        --title "${TITLE:-$tag}" --generate-notes --latest
+      ;;
+    upload) gh release upload "$tag" "$DIR"/* --repo "$GITHUB_REPOSITORY" --clobber ;;
+    # A draft has no tag yet and may name an older commit.
+    publish)
+      gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft=false --latest
+      ;;
+  esac
+done
 echo "Released [$tag]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

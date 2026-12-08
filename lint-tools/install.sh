@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs lint tools for one job. The release tools go in the job's temp directory (no sudo) and
 # come first on PATH, so a runner's older copy is not used. yamllint and jq are used where present
-# and installed with apt where not.
+# and installed with apt where not; without apt, yamllint comes from pip.
 #
 # In: TOOLS, TAPLO_VERSION, HADOLINT_VERSION, SHELLCHECK_VERSION, ACTIONLINT_VERSION, RUNNER_OS,
 #     RUNNER_ARCH, RUNNER_TEMP, GITHUB_PATH.
@@ -61,6 +61,16 @@ for tool in $(printf '%s' "$TOOLS" | tr ',\n' '  '); do
       "$bin/actionlint" -version
       ;;
     yamllint | jq)
+      # A Mac has no apt, so there yamllint comes from pip, in a venv that leaves with the job.
+      if [ "$tool" = yamllint ] && ! command -v yamllint > /dev/null 2>&1 && ! command -v apt-get > /dev/null 2>&1; then
+        command -v python3 > /dev/null 2>&1 || fail "yamllint needs apt or python3 on this runner"
+        venv="$RUNNER_TEMP/lint-tools/venv"
+        python3 -m venv "$venv"
+        "$venv/bin/pip" install --quiet --disable-pip-version-check yamllint
+        ln -sf "$venv/bin/yamllint" "$bin/yamllint"
+        "$bin/yamllint" --version
+        continue
+      fi
       if ! command -v "$tool" > /dev/null 2>&1; then
         command -v apt-get > /dev/null 2>&1 || fail "$tool is not on this runner and there is no apt to install it with"
         as_root apt-get update

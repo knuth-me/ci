@@ -67,11 +67,12 @@ jobs:
       - uses: ./lint-tools
         if: runner.os != 'Windows'
         with:
-          tools: taplo hadolint shellcheck jq
+          tools: taplo hadolint shellcheck yamllint jq
       - if: runner.os != 'Windows'
         run: |
-          command -v taplo hadolint shellcheck
+          command -v taplo hadolint shellcheck yamllint
           shellcheck --version
+          yamllint --version
 
   version:
     uses: ./.github/workflows/tag.yml
