@@ -16,10 +16,11 @@ as_root() {
 : "${RUNNER_TEMP:?not set}" "${GITHUB_ENV:?not set}" "${GITHUB_PATH:?not set}"
 isolated=false
 
-# A self-hosted Mac is not a GitHub image: no Rust, no sudo, and a home shared with every other job.
-# Everything Rust writes goes in the job's temp directory, which leaves with the job.
+# A self-hosted Mac is not a GitHub image: no sudo, and usually no Rust and a home shared with every
+# other job, so everything Rust writes goes in the job's temp directory, which leaves with the job.
+# The exception is a one-job k3sm pod (its image sets K3SM_ROOTFS) that brings rustup with it: its
+# home is its own, and what a cache action restores must be under that home, not the temp directory.
 if [ "$RUNNER_OS" = macOS ] && [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
-  isolated=true
   missing=
   for tool in git curl tar shasum cc clang ld ar lipo codesign xcrun python3 hdiutil plutil; do
     command -v "$tool" > /dev/null 2>&1 || missing="$missing $tool"
@@ -32,7 +33,10 @@ if [ "$RUNNER_OS" = macOS ] && [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; t
   done
   [ -z "$missing" ] || fail "this Mac runner lacks:$missing. Install the Command Line Tools on the runner host (xcode-select --install)."
   xcrun --show-sdk-path > /dev/null 2>&1 || fail "xcrun finds no macOS SDK. Install the Command Line Tools on the runner host."
+  if [ -z "${K3SM_ROOTFS:-}" ] || ! command -v rustup > /dev/null 2>&1; then isolated=true; fi
+fi
 
+if [ "$isolated" = true ]; then
   CARGO_HOME="$RUNNER_TEMP/cargo"
   RUSTUP_HOME="$RUNNER_TEMP/rustup"
   TMPDIR="$RUNNER_TEMP/tmp"

@@ -76,6 +76,10 @@ and uses GitHub's runners; a token that cannot list the runners fails. `pool-lab
           labels: ${{ needs.pick.outputs.runner }}
 ```
 
+On a self-hosted Mac `setup-rust` puts Rust's directories in the job's temp directory, except in a
+k3sm pod whose image brings `rustup`: there it uses the image's toolchain and leaves `CARGO_HOME` in
+the pod's home, where a cache action can restore it.
+
 ## Versions and releases of a caller
 
 ```yaml
