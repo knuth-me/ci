@@ -57,9 +57,9 @@ on:
     secrets:
       runner-list-token:
         description: >-
-          Token that may list the calling repository's self-hosted runners. Without it, or with none
-          registered, linux-x64 and macos-arm64 fail unless GitHub's runners are allowed; other
-          platforms go to GitHub's with a warning. A token that cannot list them fails.
+          Token that may list the calling repository's self-hosted runners. Without it linux-x64 and
+          macos-arm64 fail unless GitHub's runners are allowed; other platforms go to GitHub's with
+          a warning. A token that cannot list them fails.
         required: false
     outputs:
       runners:

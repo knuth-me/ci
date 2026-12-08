@@ -53,6 +53,8 @@ hosted=false
 way_out="To use GitHub's runners instead, set the repository variable CI_GITHUB_RUNNERS to true (or the input github-runners) and run all jobs again."
 
 # No token: the list is read as empty. A token that cannot list the runners: fail.
+can_list=false
+[ -z "${GH_TOKEN:-}" ] || can_list=true
 runners='[]'
 reason="no matching self-hosted runner is online"
 if [ -n "${GH_TOKEN:-}" ]; then
@@ -78,21 +80,23 @@ for platform in $platforms; do
   fallback=$(jq -cn --argjson f "$fallbacks" --arg p "$platform" '$f[$p]')
   pick=$(printf '%s' "$runners" | jq -c --arg platform "$platform" --arg pool "${POOL_LABEL:-homelab}" \
     --arg arc "${ARC_LABEL:-arc-k3s}" --arg k3sm "${K3SM_LABEL:-arc-k3sm-macos}" \
-    --argjson fallback "$fallback" --argjson hosted "$hosted" --arg self "${RUNNER_NAME:-}" \
-    -f "$rules")
+    --argjson fallback "$fallback" --argjson hosted "$hosted" --argjson can_list "$can_list" \
+    --arg self "${RUNNER_NAME:-}" -f "$rules")
   labels=$(printf '%s' "$pick" | jq -r '.runs_on | if type == "array" then join(",") else . end')
   where=$(printf '%s' "$pick" | jq -r .where)
   online=$(printf '%s' "$pick" | jq -r .online)
   idle=$(printf '%s' "$pick" | jq -r .idle)
+  registered=$(printf '%s' "$pick" | jq -r .registered)
 
   if [ "$where" = none ]; then
-    [ -z "${GH_TOKEN:-}" ] || reason="no matching self-hosted runner is registered to this repository"
     fail "$platform: $reason. $way_out"
   elif [ "$where" = github-runner ]; then
     echo "::warning::$platform: $reason. Falling back to the GitHub-hosted runner $labels; its minutes are billed on private repositories."
     detail=github-runner
   else
-    if [ "$online" -eq 0 ]; then
+    if [ "$registered" -eq 0 ]; then
+      echo "::warning::$platform: no matching self-hosted runner is listed for this repository. The job queues for the label $labels, which a runner being replaced picks up in a moment. If this repository has no such scale set, the job waits until GitHub cancels it after 24 hours. $way_out"
+    elif [ "$online" -eq 0 ]; then
       echo "::warning::$platform: the matching self-hosted runner(s) are registered but offline. The job queues until one is back; GitHub cancels it after 24 hours. $way_out"
     elif [ "$idle" -eq 0 ]; then
       echo "::notice::$platform: $online matching runner(s) online, all busy. The job queues for one; it does not move to a GitHub-hosted runner."

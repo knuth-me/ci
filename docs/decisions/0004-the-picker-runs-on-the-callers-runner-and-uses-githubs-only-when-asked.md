@@ -16,9 +16,11 @@ allowance the check never started, so no job of the run did.
 
 1. **The check runs on the caller's Linux runner**, `arc-k3s` by default. It installs `gh` where the
    image has none.
-2. **A self-hosted runner that is busy or offline is queued for.** With none registered, `linux-x64`
-   and `macos-arm64` fail, naming the setting that changes it. Platforms the homelab has no pool for
-   still go to GitHub's runners.
+2. **A self-hosted runner that is busy or offline is queued for**, and so is one that is not listed:
+   `linux-x64` and `macos-arm64` queue for their scale set's label, with a warning naming the setting
+   that changes it. An ARC runner takes one job, so a platform with a working pool can have none
+   listed for a moment. Without a token those two fail. Platforms the homelab has no pool for still
+   go to GitHub's runners.
 3. **One opt-in puts a caller back on GitHub:** the input `github-runners` or the caller's variable
    `CI_GITHUB_RUNNERS`.
 4. **A pull request from a fork counts as opted in**, so the default never puts a fork's code on a
@@ -32,5 +34,5 @@ allowance the check never started, so no job of the run did.
   pool: its runner (github-act-runner) does not resolve `$/`.
 - The check takes one slot of the caller's Linux scale set for a short while, and waits for one
   when all are busy, also before macOS jobs are placed.
-- While an ephemeral runner is being replaced a platform can briefly have none registered, and the
-  check then fails; running it again succeeds.
+- A repository that asks for `linux-x64` or `macos-arm64` without that scale set does not fail: the
+  job waits until GitHub cancels it, and only the check's warning says why.

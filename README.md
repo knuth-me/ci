@@ -55,14 +55,16 @@ For each, in order:
 3. `arc-k3sm`: for `macos-arm64`, an ARC runner on k3sm (`runs-on: arc-k3sm-macos`).
 
 An online runner wins, in that order. A busy one is waited for, and so is one that is registered but
-offline (with a warning; GitHub cancels a job queued for 24 hours). With none registered,
-`linux-x64` and `macos-arm64` **fail**; the other platforms, which the homelab has no pool for, go
-to GitHub's runner (`github-runner`) with a warning.
+offline (with a warning; GitHub cancels a job queued for 24 hours). With none listed, `linux-x64`
+and `macos-arm64` queue for their scale set's label, with a warning: an ARC runner takes one job, so
+for a moment none may be listed. A repository with no such scale set waits there until GitHub cancels
+the job. The other platforms, which the homelab has no pool for, go to GitHub's runner
+(`github-runner`) with a warning.
 
 An unknown platform or fallback key fails, and so does a token that cannot list the runners. With no
-token no runner can be seen, so the same rule applies as with none registered. `pool-label`,
-`arc-label` and `k3sm-label` replace the labels. `runner`, `where` and `available` describe the first
-platform; `available` is true only when a runner is online.
+token no runner can be seen: `linux-x64` and `macos-arm64` **fail**, and the other platforms go to
+GitHub's. `pool-label`, `arc-label` and `k3sm-label` replace the labels. `runner`, `where` and
+`available` describe the first platform; `available` is true only when a runner is online.
 
 ### Where the check runs, and using GitHub's runners
 

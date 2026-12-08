@@ -1,0 +1,13 @@
+{
+  "env": {"PLATFORMS": "macos-arm64 linux-x64"},
+  "pages": [{"runners": []}],
+  "first": "macos-arm64",
+  "runners": {
+    "macos-arm64": {"runs_on": ["arc-k3sm-macos"], "where": "arc-k3sm", "tag": "arm64, arc-k3sm", "available": false},
+    "linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": false}
+  },
+  "log": [
+    "::warning::macos-arm64: no matching self-hosted runner is listed for this repository. The job queues for the label arc-k3sm-macos",
+    "::warning::linux-x64: no matching self-hosted runner is listed for this repository. The job queues for the label arc-k3s"
+  ]
+}

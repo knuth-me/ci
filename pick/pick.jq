@@ -1,11 +1,13 @@
 # Where one platform's jobs run. Input: every registered runner. Arguments: $platform
 # (<os>-<arch>), $pool, $arc and $k3sm (labels), $fallback (the GitHub-hosted runs-on value),
-# $hosted (true: GitHub's runners may be used) and $self (the name of the runner picking).
+# $hosted (true: GitHub's runners may be used), $can_list (false: there was no token, so the input
+# is empty and says nothing) and $self (the name of the runner picking).
 #
 # An online runner wins; a busy one is queued for, not routed around.
 # Unless $hosted, a runner that is registered but offline is queued for too, and where the homelab
-# has pools (linux-x64, macos-arm64) a platform with no runner registered gives where "none", which
-# the caller of this fails on.
+# has pools (linux-x64, macos-arm64) a platform with no runner listed is queued for by its scale
+# set's label: an ARC runner takes one job, so for a moment none may be listed. Without $can_list
+# those platforms give where "none", which the caller of this fails on.
 # An ARC runner matches by its scale set's label ($arc, $k3sm) where the listing shows it. Today
 # GitHub lists ARC runners with no labels at all, so they are also found by ARC's name for them,
 # <scale set>-runner-<suffix>, where the scale sets are arc-<repository> and, on the Mac,
@@ -19,6 +21,7 @@ def scale_set_runner($prefix):
 def picked($runs_on; $where; $matches):
   [$matches[] | select(.status == "online")] as $up
   | { runs_on: $runs_on, where: $where,
+      registered: ($matches | length),
       online: ($up | length),
       idle: ([$up[] | select(.busy == false or .name == $self)] | length) };
 
@@ -45,8 +48,10 @@ def self_hosted($os; $arch_label):
 | . as $all
 | ([$all[] | select(.status == "online")] | self_hosted($os; $arch_label))
   // (if $hosted then null else ($all | self_hosted($os; $arch_label)) end)
-  // (if ($hosted | not) and ($platform == "linux-x64" or $platform == "macos-arm64")
-      then picked(null; "none"; [])
-      else picked($fallback; "github-runner"; [])
+  // (if $hosted or ($platform != "linux-x64" and $platform != "macos-arm64")
+      then picked($fallback; "github-runner"; [])
+      elif $can_list | not then picked(null; "none"; [])
+      elif $platform == "linux-x64" then picked([$arc]; "arc"; [])
+      else picked([$k3sm]; "arc-k3sm"; [])
       end)
 | . + { tag: ($arch + ", " + .where), available: (.online > 0) }
