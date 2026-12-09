@@ -1,0 +1,14 @@
+{
+  "env": {"PLATFORMS": "macos-arm64 linux-x64"},
+  "pages": [{"runners": [{"name": "arc-repo-runner-ab12c", "status": "online", "busy": false, "labels": []}]}],
+  "later": [{"runners": [
+    {"name": "arc-repo-runner-ab12c", "status": "online", "busy": false, "labels": []},
+    {"name": "arc-k3sm-repo-runner-cd34e", "status": "online", "busy": false, "labels": []}
+  ]}],
+  "first": "macos-arm64",
+  "runners": {
+    "macos-arm64": {"runs_on": ["arc-k3sm-macos"], "where": "arc-k3sm", "tag": "arm64, arc-k3sm", "available": true},
+    "linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": true}
+  },
+  "log": ["reading the list again for up to 45 seconds"]
+}

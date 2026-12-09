@@ -1,6 +1,11 @@
 # Reusable: where each platform's jobs run. A self-hosted runner when one is ONLINE (a busy one is
-# queued for, never swapped for a paid runner), else GitHub's. Runs on GitHub and only returns
-# labels; the caller's own jobs then run on the caller's own runners. The rules are pick/pick.jq.
+# queued for, never swapped for a paid runner), else GitHub's. The check itself runs on the caller's
+# self-hosted Linux runner (`arc-label`), on GitHub's for a pull request from a fork, and only
+# returns labels. The rules are pick/pick.jq.
+#
+# With the Linux pool down, or in a repository that has none, the check queues until a runner takes it
+# or GitHub cancels it after 24 hours. It cannot run on the Mac pool: that runner does not resolve the
+# `$/` below.
 #
 #   jobs:
 #     pick:
@@ -35,7 +40,7 @@ on:
         type: string
         default: homelab
       arc-label:
-        description: Label of the ARC scale sets in the cluster (Linux x64).
+        description: Label of the ARC scale sets in the cluster (Linux x64). The check runs there too.
         type: string
         default: arc-k3s
       k3sm-label:
@@ -63,10 +68,16 @@ on:
         description: "'true' when a matching self-hosted runner is online, for the first platform."
         value: ${{ jobs.check.outputs.available }}
 
+# `github` here is the caller's. A pull request from a fork gets no secret and must not reach a
+# self-hosted runner. The condition is written twice because a job's name cannot read `env`.
 jobs:
   check:
-    name: check (github-runner)
-    runs-on: ubuntu-latest
+    name: >-
+      check (${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository
+      && 'github-runner' || 'self-hosted' }})
+    runs-on: >-
+      ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository
+      && 'ubuntu-latest' || inputs.arc-label }}
     timeout-minutes: 10
     permissions: {}
     outputs:

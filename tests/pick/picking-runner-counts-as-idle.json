@@ -1,0 +1,7 @@
+{
+  "env": {"RUNNER_NAME": "arc-repo-runner-ab12c"},
+  "pages": [{"runners": [{"name": "arc-repo-runner-ab12c", "status": "online", "busy": true, "labels": []}]}],
+  "first": "linux-x64",
+  "runners": {"linux-x64": {"runs_on": ["arc-k3s"], "where": "arc", "tag": "x64, arc", "available": true}},
+  "log": ["Selected runner for linux-x64: arc-k3s (arc, 1 online, 1 idle)"]
+}

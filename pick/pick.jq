@@ -1,5 +1,6 @@
 # Where one platform's jobs run. Input: every registered runner. Arguments: $platform
-# (<os>-<arch>), $pool, $arc and $k3sm (labels), $fallback (the GitHub-hosted runs-on value).
+# (<os>-<arch>), $pool, $arc and $k3sm (labels), $fallback (the GitHub-hosted runs-on value) and
+# $self (the name of the runner picking).
 #
 # ONLINE decides, never busy: a busy runner is queued for, not routed around.
 # An ARC runner matches by its scale set's label ($arc, $k3sm) where the listing shows it. Today
@@ -11,10 +12,11 @@ def has_label($l): any((.labels // [])[]; (.name | ascii_downcase) == ($l | asci
 def scale_set_runner($prefix):
   (has_label("self-hosted") | not) and (.name | test("^" + $prefix + "[a-z0-9-]+-runner-[a-z0-9]+$"));
 
+# The runner picking counts as idle: it is done before the job it picks for starts.
 def picked($runs_on; $where; $matches):
   { runs_on: $runs_on, where: $where,
     online: ($matches | length),
-    idle: ([$matches[] | select(.busy == false)] | length) };
+    idle: ([$matches[] | select(.busy == false or .name == $self)] | length) };
 
 ($platform | split("-")) as [$os, $arch]
 | ({ x64: "X64", arm64: "ARM64" }[$arch]) as $arch_label

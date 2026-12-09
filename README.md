@@ -59,6 +59,15 @@ A busy self-hosted runner is waited for. An unknown platform or fallback key fai
 and uses GitHub's runners; a token that cannot list the runners fails. `pool-label`, `arc-label` and
 `k3sm-label` replace the labels. `runner`, `where` and `available` describe the first platform.
 
+An ARC runner takes one job, so while it is replaced a working pool can have none online. When
+`linux-x64` or `macos-arm64` finds none, the list is read again every 5 seconds for up to 45 seconds
+before GitHub's runner is chosen. A repository with no such pool waits those 45 seconds every time.
+
+The check runs on the caller's own Linux runner (`arc-label`, `arc-k3s`), so it uses no GitHub-hosted
+runner; a pull request from a fork is checked on `ubuntu-latest`. With the Linux pool down the check
+itself queues, and GitHub cancels it after 24 hours: nothing falls back. It cannot run on the Mac
+pool, whose runner does not resolve the `$/` the workflow uses.
+
 ## Setup actions
 
 ```yaml
@@ -111,12 +120,14 @@ labelled `release:minor` or `release:major`.
 
 - The secret `SELF_HOSTED_GH_ACTIONS_RUNNER_POOL`: a token that may list its self-hosted runners.
   The job's built-in token cannot. Pass it by name; `secrets: inherit` does not cross owners.
-- Self-hosted runners registered to it.
+- Self-hosted runners registered to it, among them a Linux ARC scale set labelled `arc-k3s`: the
+  picker's check runs there, and without it the check queues until GitHub cancels it.
 - An Actions policy that allows `knuth-me/ci`, where the owner restricts actions.
 
 ## Releasing this repository
 
-Callers use `@v1`, so moving `v1` reaches all of them on their next run.
+Callers use `@v1`, so moving `v1` reaches all of them on their next run. Merging alone reaches
+nobody: nothing moves `v1` but `make release` (`tag.yml` is what callers use for their own versions).
 
 1. Merge the change; `self-test` passes on `main`.
 2. Try the merge commit's SHA from a calling repository on the platforms the change touches

@@ -38,6 +38,14 @@ outputs:
 runs:
   using: composite
   steps:
+    # The self-hosted Linux and Mac images have no gh.
+    - name: gh, where the runner has none
+      shell: bash
+      env:
+        TOOLS: gh
+        GH_VERSION: 2.106.1
+      run: command -v gh > /dev/null 2>&1 || sh "$GITHUB_ACTION_PATH/../lint-tools/install.sh"
+
     - id: pick
       name: Pick a runner for each platform
       shell: bash
